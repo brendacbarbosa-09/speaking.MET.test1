@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MET Speaking Practice</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#eef1f7;min-height:100vh}
+
+/* TOP BAR */
+.topbar{background:#1B4F9B;padding:12px 28px;display:flex;justify-content:space-between;align-items:center}
+.topbar-title{color:#fff;font-size:16px;font-weight:700;letter-spacing:.4px}
+.topbar-timer{color:#fff;font-size:14px;font-weight:600;background:rgba(0,0,0,.25);padding:5px 14px;border-radius:20px}
+.topbar-timer.warn{background:#c0392b}
+
+/* CARD */
+.wrap{display:flex;justify-content:center;padding:24px 16px 40px}
+.card{background:#fff;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.10);width:100%;max-width:820px;overflow:hidden}
+
+/* ── OVERLAY ── */
+#overlay{position:fixed;inset:0;background:#0d1b2a;z-index:999;display:flex;align-items:center;justify-content:center}
+.overlay-box{text-align:center;color:#fff;max-width:400px;padding:0 24px}
+.overlay-box h1{font-size:28px;font-weight:800;margin-bottom:8px;color:#fff}
+.overlay-box p{font-size:15px;color:#9ab8d8;line-height:1.7;margin-bottom:28px}
+.start-btn{width:100%;padding:16px;background:#2D6CC4;color:#fff;border:none;border-radius:10px;font-size:18px;font-weight:700;cursor:pointer;letter-spacing:.3px}
+.start-btn:hover{background:#1B4F9B}
+.overlay-note{font-size:12px;color:#6a8aaa;margin-top:10px}
+
+/* ── INSTRUCTOR VIDEO ── */
+.video-area{background:#0d1b2a;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:300px;position:relative;padding-bottom:60px}
+.instructor-wrap{position:relative;width:200px;margin:0 auto}
+.mouth-anim{position:absolute;bottom:62px;left:50%;transform:translateX(-50%);width:22px;height:4px;background:#c87050;border-radius:2px;transition:height .1s,border-radius .1s}
+.subtitle{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.96);border:2px solid #ccc;border-radius:4px;padding:10px 24px;font-size:15px;font-weight:600;color:#111;max-width:90%;text-align:center;line-height:1.5;white-space:normal;width:max-content}
+
+/* video controls */
+.vcontrols{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #eee}
+.vplay{width:32px;height:32px;border:none;background:none;cursor:pointer;font-size:20px;color:#1B4F9B}
+.vprogress{flex:1;height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden;cursor:pointer}
+.vprogress-fill{height:100%;background:#1B4F9B;border-radius:3px;transition:width .5s linear}
+.vtime{font-size:13px;color:#777;min-width:80px;text-align:right}
+
+/* ── TASK SCREEN ── */
+.part-bar{background:#1B4F9B;color:#fff;padding:8px 24px;font-size:13px;font-weight:700;letter-spacing:.8px}
+.task-inner{padding:22px 26px 18px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:12px}
+.badge-reading{background:#E8F0FB;color:#1B4F9B}
+.badge-rec{background:#FDECEC;color:#c0392b}
+.badge-done{background:#E8F8EE;color:#1a7a40}
+.task-num{font-size:13px;font-weight:700;color:#999;margin-bottom:4px}
+.task-q{font-size:18px;font-weight:700;color:#1a1a2e;line-height:1.6;margin-bottom:6px}
+.task-inst{font-size:14px;color:#666;font-style:italic;margin-bottom:18px}
+
+/* scene image */
+.scene{border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;margin-bottom:16px}
+
+/* ── TIMER PANEL ── always visible ── */
+.timer-panel{border:2px solid #e0e0e0;border-radius:10px;padding:18px 20px;margin-bottom:16px;transition:border-color .4s}
+.timer-panel.reading{border-color:#b5d4f4}
+.timer-panel.recording{border-color:#e24b4a}
+.timer-panel.finished{border-color:#5cb87a}
+.timer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.timer-label{font-size:13px;font-weight:700;color:#888}
+.timer-label.reading{color:#1B4F9B}
+.timer-label.recording{color:#c0392b}
+.timer-label.finished{color:#1a7a40}
+.timer-num{font-size:48px;font-weight:800;color:#1a1a2e;letter-spacing:2px;line-height:1}
+.timer-num.warn{color:#c0392b}
+.timer-bar-bg{height:8px;background:#eee;border-radius:4px;overflow:hidden;margin-bottom:12px}
+.timer-bar-fill{height:100%;border-radius:4px;transition:width .9s linear,background .4s}
+.wave{display:flex;align-items:center;gap:3px;height:36px}
+.wb{width:5px;border-radius:3px;background:#ddd;transition:height .12s}
+.wb.active{background:#c0392b}
+.timer-hint{font-size:13px;color:#aaa;text-align:center}
+
+/* recording dot blink */
+.rdot{width:10px;height:10px;border-radius:50%;background:#c0392b;display:inline-block;margin-right:5px;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+/* playback */
+.playback{display:flex;align-items:center;gap:10px;background:#f0f6ff;border-radius:8px;padding:10px 14px;margin-top:12px;border:1px solid #d0e4ff}
+.pb-btn{width:34px;height:34px;border-radius:50%;background:#1B4F9B;border:none;cursor:pointer;color:#fff;font-size:14px;flex-shrink:0}
+.pb-label{font-size:13px;color:#444;flex:1}
+.pb-ok{font-size:13px;font-weight:700;color:#1a7a40}
+
+/* steps */
+.steps{display:flex;align-items:center;padding:14px 26px 0}
+.sc{width:30px;height:30px;border-radius:50%;border:2px solid #ddd;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#bbb;background:#fff;transition:all .3s;flex-shrink:0}
+.sc.done{background:#1B4F9B;border-color:#1B4F9B;color:#fff}
+.sc.cur{border-color:#1B4F9B;color:#1B4F9B}
+.sc.rec{background:#c0392b;border-color:#c0392b;color:#fff}
+.sl{flex:1;height:2px;background:#ddd;transition:background .3s}
+.sl.done{background:#1B4F9B}
+
+/* nav */
+.nav{display:flex;justify-content:flex-end;padding:12px 26px 18px;border-top:1px solid #eee;margin-top:4px}
+.next-btn{padding:10px 24px;background:#1B4F9B;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s}
+.next-btn:hover{background:#163f80}
+.next-btn:disabled{background:#bbb;cursor:not-allowed}
+
+/* complete */
+.complete{text-align:center;padding:48px 24px}
+.complete h2{font-size:24px;font-weight:800;color:#1B4F9B;margin-bottom:8px}
+.complete p{font-size:15px;color:#666;margin-bottom:28px}
+.rec-list{max-width:480px;margin:0 auto 28px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.restart{padding:12px 32px;background:#1B4F9B;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- UNLOCK OVERLAY -->
+<div id="overlay">
+  <div class="overlay-box">
+    <div style="font-size:64px;margin-bottom:16px">🎓</div>
+    <h1>MET Speaking Practice</h1>
+    <p>This test reads each question aloud and records your voice — just like the real MET exam.<br>Make sure your microphone is connected.</p>
+    <button class="start-btn" onclick="startApp()">▶ Start Practice Test</button>
+    <div class="overlay-note">You will be asked to allow microphone access</div>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-title">● MET Speaking Practice</div>
+  <div class="topbar-timer" id="secTimer">Section Time: 10:00</div>
+</div>
+
+<div class="wrap">
+<div class="card" id="card">
+
+  <!-- ── INTRO SCREEN ── -->
+  <div id="scrIntro">
+    <div class="video-area" id="videoArea">
+      <img src="intructor.png" style="width:100%;height:300px;object-fit:cover;object-position:top;display:block" alt="Instructor">
+      </div>
+      <div class="subtitle" id="introSub">Press Play to start the introduction</div>
+    </div>
+    <div class="vcontrols">
+      <button class="vplay" id="vplayBtn" onclick="toggleIntro()">▶</button>
+      <div class="vprogress" onclick="seekIntro(event)">
+        <div class="vprogress-fill" id="vbar" style="width:0%"></div>
+      </div>
+      <div class="vtime" id="vtime">0:00 / 0:40</div>
+    </div>
+    <div style="padding:18px 26px 10px">
+      <div style="font-size:13px;font-weight:700;color:#1B4F9B;letter-spacing:1px;margin-bottom:6px">SPEAKING SECTION — INSTRUCTIONS</div>
+      <p style="font-size:14px;color:#555;line-height:1.7">Watch the introduction video, then click <strong>Next</strong> to begin.</p>
+    </div>
+    <div class="nav">
+      <button class="next-btn" id="introNext" onclick="goToTasks()" disabled>Next ›</button>
+    </div>
+  </div>
+
+  <!-- ── TASK SCREEN ── -->
+  <div id="scrTask" style="display:none">
+    <div class="steps" id="stepsRow"></div>
+    <div class="part-bar" id="partBar">PART ONE — Tasks 1, 2, 3 (60 seconds each)</div>
+    <div id="taskBody"></div>
+  </div>
+
+  <!-- ── COMPLETE SCREEN ── -->
+  <div id="scrComplete" style="display:none">
+    <div class="complete">
+      <div style="font-size:56px;margin-bottom:14px">✅</div>
+      <h2>Speaking Section Complete!</h2>
+      <p>All 5 tasks recorded. Great practice!</p>
+      <div class="rec-list" id="recList"></div>
+      <button class="restart" onclick="location.reload()">Practice Again</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════
+const TASKS = [
+  { id:1, part:1, label:'Task 1', type:'image',
+    prompt:'Describe the family meal.',
+    instruction:'You have 60 seconds to talk. You should say as much as you can. Begin speaking now.',
+    secs:60 },
+  { id:2, part:1, label:'Task 2', type:'personal',
+    prompt:'Tell me about a family meal that you really enjoyed.',
+    instruction:'You have 60 seconds to talk. You should say as much as you can. Begin speaking now.',
+    secs:60 },
+  { id:3, part:1, label:'Task 3', type:'opinion',
+    prompt:'Some people like to eat at home. Other people like to go to restaurants. What do you prefer to do? Give your opinion and reasons to support it.',
+    instruction:'You have 60 seconds to talk. You should say as much as you can. Begin speaking now.',
+    secs:60 },
+  { id:4, part:2, label:'Task 4', type:'advantages',
+    prompt:'You have been offered a new job. It sounds like a good opportunity to learn different skills, but your boss will be your old friend from high school. What are the advantages and disadvantages of taking this job?',
+    instruction:'You have 90 seconds to talk. You should say as much as you can. Begin speaking now.',
+    secs:90 },
+  { id:5, part:2, label:'Task 5', type:'persuade',
+    prompt:'A local school is considering requiring all students to attend school on Saturdays. Many people think this is unfair to the students. I am the school principal. Tell me what you think about this and try to convince me to agree with you.',
+    instruction:'You have 90 seconds to talk. You should say as much as you can. Begin speaking now.',
+    secs:90 }
+]
+
+const INTRO_SUBS = [
+  [0,9,  'Welcome to the speaking section of the MET.'],
+  [9,19, 'This section has two parts with five tasks in total.'],
+  [19,29,'In Part One you will complete Tasks 1, 2, and 3.'],
+  [29,40,'In Part Two you will complete Tasks 4 and 5. Good luck!']
+]
+
+const INTRO_SPEECH = 'Welcome to the speaking section of the MET. This section has two parts with five tasks in total. In Part One you will complete Tasks 1, 2, and 3. Each task lasts 60 seconds. In Part Two you will complete Tasks 4 and 5, each lasting 90 seconds. Good luck!'
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let secSecs = 600
+let secInt  = null
+let taskIdx = 0
+let phase   = 'idle' // idle | reading | recording | done
+let taskSecs = 0
+let taskTotal = 0
+let taskInt  = null
+let mouthInt = null
+let waveInt  = null
+let introSecs = 0
+let introTotal = 40
+let introPlaying = false
+let introInt = null
+let mediaRec = null
+let recChunks = []
+let recordings = {}
+let micStream = null
+let hasMic = false
+
+// ═══════════════════════════════════════════════════════
+// UNLOCK + START
+// ═══════════════════════════════════════════════════════
+async function startApp(){
+  document.getElementById('overlay').style.display = 'none'
+
+  // Unlock TTS (Chrome requires a user gesture)
+  if(window.speechSynthesis){
+    const u = new SpeechSynthesisUtterance('')
+    u.volume = 0
+    window.speechSynthesis.speak(u)
+  }
+
+  // Request mic early
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({audio:true})
+    hasMic = true
+  } catch(e) {
+    console.warn('Mic not available:', e)
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function fmt(s){ return Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60) }
+
+// ═══════════════════════════════════════════════════════
+// SPEECH (TTS)
+// ═══════════════════════════════════════════════════════
+function speak(text, onEnd){
+  if(!window.speechSynthesis){ if(onEnd) setTimeout(onEnd, text.length*55+1000); return }
+  window.speechSynthesis.cancel()
+
+  const say = () => {
+    const voices = window.speechSynthesis.getVoices()
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'en-US'
+    u.rate = 0.88
+    u.pitch = 1.0
+
+    // Best English voice
+    const v = voices.find(x => x.lang==='en-US' && /google/i.test(x.name))
+           || voices.find(x => x.lang==='en-US')
+           || voices.find(x => x.lang.startsWith('en'))
+    if(v) u.voice = v
+
+    // Fallback timer in case TTS silently fails
+    const fallback = setTimeout(() => { if(onEnd) onEnd() }, text.length * 65 + 2000)
+    u.onend  = () => { clearTimeout(fallback); if(onEnd) onEnd() }
+    u.onerror = () => { clearTimeout(fallback); if(onEnd) onEnd() }
+
+    window.speechSynthesis.speak(u)
+    animateMouth(true)
+    u.onend = () => { clearTimeout(fallback); animateMouth(false); if(onEnd) onEnd() }
+  }
+
+  const voices = window.speechSynthesis.getVoices()
+  if(voices.length > 0) say()
+  else { window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.onvoiceschanged=null; say() } }
+}
+
+function stopSpeech(){
+  if(window.speechSynthesis) window.speechSynthesis.cancel()
+  animateMouth(false)
+}
+
+// ═══════════════════════════════════════════════════════
+// MOUTH ANIMATION
+// ═══════════════════════════════════════════════════════
+function animateMouth(on){
+  clearInterval(mouthInt)
+  const m = document.getElementById('instrMouth')
+  if(!m) return
+  if(!on){ m.setAttribute('ry','3'); return }
+  mouthInt = setInterval(()=>{
+    m.setAttribute('ry', 2 + Math.random()*7)
+  }, 110)
+}
+
+// ═══════════════════════════════════════════════════════
+// SECTION TIMER
+// ═══════════════════════════════════════════════════════
+function startSecTimer(){
+  clearInterval(secInt)
+  secInt = setInterval(()=>{
+    secSecs--
+    const el = document.getElementById('secTimer')
+    el.textContent = 'Section Time: ' + fmt(secSecs)
+    if(secSecs <= 60) el.classList.add('warn')
+    if(secSecs <= 0){ clearInterval(secInt); endAll() }
+  }, 1000)
+}
+
+// ═══════════════════════════════════════════════════════
+// INTRO VIDEO
+// ═══════════════════════════════════════════════════════
+function toggleIntro(){
+  if(introPlaying) pauseIntro(); else playIntro()
+}
+
+function playIntro(){
+  if(introSecs >= introTotal) return
+  introPlaying = true
+  document.getElementById('vplayBtn').textContent = '⏸'
+  speak(INTRO_SPEECH, finishIntro)
+  introInt = setInterval(()=>{
+    introSecs++
+    const pct = (introSecs/introTotal)*100
+    document.getElementById('vbar').style.width = pct + '%'
+    document.getElementById('vtime').textContent = fmt(introSecs)+' / '+fmt(introTotal)
+    for(const [s,e,t] of INTRO_SUBS){
+      if(introSecs>=s && introSecs<e){ document.getElementById('introSub').textContent=t; break }
+    }
+    if(introSecs >= introTotal) clearInterval(introInt)
+  }, 1000)
+}
+
+function pauseIntro(){
+  introPlaying = false
+  document.getElementById('vplayBtn').textContent = '▶'
+  clearInterval(introInt)
+  stopSpeech()
+}
+
+function seekIntro(e){
+  const r = e.currentTarget.getBoundingClientRect()
+  introSecs = Math.floor(((e.clientX-r.left)/r.width)*introTotal)
+  document.getElementById('vbar').style.width = (introSecs/introTotal*100)+'%'
+  document.getElementById('vtime').textContent = fmt(introSecs)+' / '+fmt(introTotal)
+}
+
+function finishIntro(){
+  introPlaying = false
+  clearInterval(introInt)
+  animateMouth(false)
+  document.getElementById('vplayBtn').textContent = '▶'
+  document.getElementById('introSub').textContent = 'Click Next to begin Part One.'
+  document.getElementById('introNext').disabled = false
+}
+
+// ═══════════════════════════════════════════════════════
+// GO TO TASKS
+// ═══════════════════════════════════════════════════════
+function goToTasks(){
+  stopSpeech()
+  document.getElementById('scrIntro').style.display = 'none'
+  document.getElementById('scrTask').style.display = 'block'
+  startSecTimer()
+  loadTask(0)
+}
+
+// ═══════════════════════════════════════════════════════
+// STEPS INDICATOR
+// ═══════════════════════════════════════════════════════
+function buildSteps(){
+  const row = document.getElementById('stepsRow')
+  row.innerHTML = ''
+  TASKS.forEach((t,i)=>{
+    if(i>0){
+      const l = document.createElement('div')
+      l.className = 'sl' + (i<=taskIdx?' done':'')
+      row.appendChild(l)
+    }
+    const c = document.createElement('div')
+    c.className = 'sc'
+    if(i < taskIdx) c.classList.add('done')
+    else if(i === taskIdx) c.classList.add(phase==='recording'?'rec':'cur')
+    c.textContent = i+1
+    row.appendChild(c)
+  })
+}
+
+// ═══════════════════════════════════════════════════════
+// LOAD TASK
+// ═══════════════════════════════════════════════════════
+function loadTask(idx){
+  taskIdx = idx
+  phase = 'idle'
+  const task = TASKS[idx]
+  document.getElementById('partBar').textContent =
+    task.part===1 ? 'PART ONE — Tasks 1, 2 & 3 (60 seconds each)' : 'PART TWO — Tasks 4 & 5 (90 seconds each)'
+  buildSteps()
+  renderTask(task)
+  // Start reading after short delay
+  setTimeout(()=> startReading(task), 500)
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER TASK HTML
+// ═══════════════════════════════════════════════════════
+function renderTask(task){
+  const img = task.type==='image' ? `<div class="scene">${kitchenSVG()}</div>` : ''
+  document.getElementById('taskBody').innerHTML = `
+    <div class="task-inner">
+      <div class="badge badge-reading" id="badge">🔊 Listening to question...</div>
+      <div class="task-num">${task.label} of 5</div>
+      <div class="task-q">${task.prompt}</div>
+      ${img}
+      <div class="task-inst">${task.instruction}</div>
+
+      <div class="timer-panel reading" id="tPanel">
+        <div class="timer-top">
+          <div class="timer-label reading" id="tLabel">🔊 Listening...</div>
+          <div style="font-size:13px;color:#bbb">${task.secs}s total</div>
+        </div>
+        <div class="timer-num" id="tNum">${fmt(task.secs)}</div>
+        <div class="timer-bar-bg">
+          <div class="timer-bar-fill" id="tBar" style="width:100%;background:#b5d4f4"></div>
+        </div>
+        <div class="wave" id="tWave">
+          ${[1,2,3,4,5,6,7,8].map(()=>'<div class="wb"></div>').join('')}
+        </div>
+        <div class="timer-hint" id="tHint">Recording starts automatically after the question</div>
+      </div>
+
+      <div id="doneArea" style="display:none"></div>
+    </div>
+    <div class="nav" id="navRow" style="display:none">
+      <button class="next-btn" id="nextBtn" onclick="goNext()">Next ›</button>
+    </div>`
+}
+
+// ═══════════════════════════════════════════════════════
+// READING PHASE
+// ═══════════════════════════════════════════════════════
+function startReading(task){
+  phase = 'reading'
+  buildSteps()
+  const text = task.prompt + ' ' + task.instruction
+  speak(text, ()=> startRecording(task))
+}
+
+// ═══════════════════════════════════════════════════════
+// RECORDING PHASE
+// ═══════════════════════════════════════════════════════
+async function startRecording(task){
+  if(phase === 'done') return
+  phase = 'recording'
+  buildSteps()
+
+  // Update UI to recording state
+  document.getElementById('badge').className = 'badge badge-rec'
+  document.getElementById('badge').innerHTML = '<span class="rdot"></span> Recording'
+  document.getElementById('tPanel').className = 'timer-panel recording'
+  document.getElementById('tLabel').className = 'timer-label recording'
+  document.getElementById('tLabel').textContent = '🔴 Recording — speak now!'
+  document.getElementById('tNum').style.color = '#1a1a2e'
+  document.getElementById('tBar').style.background = '#1B4F9B'
+  document.getElementById('tHint').textContent = 'Speak clearly into your microphone'
+
+  // Start waveform animation
+  animateWave(true)
+
+  // Start MediaRecorder
+  try {
+    if(!hasMic || !micStream){
+      micStream = await navigator.mediaDevices.getUserMedia({audio:true})
+      hasMic = true
+    }
+    recChunks = []
+    const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus'
+               : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : ''
+    mediaRec = mime ? new MediaRecorder(micStream,{mimeType:mime}) : new MediaRecorder(micStream)
+    mediaRec.ondataavailable = e => { if(e.data && e.data.size>0) recChunks.push(e.data) }
+    mediaRec.onstop = ()=>{
+      const blob = new Blob(recChunks, {type: mediaRec.mimeType||'audio/webm'})
+      recordings[task.id] = URL.createObjectURL(blob)
+    }
+    mediaRec.start(200)
+  } catch(e) {
+    console.warn('Mic error:', e)
+    document.getElementById('tHint').textContent = '⚠️ Microphone not available — timer is running'
+  }
+
+  // Start countdown
+  taskSecs = task.secs
+  taskTotal = task.secs
+  updateTimerUI()
+  clearInterval(taskInt)
+  taskInt = setInterval(()=>{
+    taskSecs--
+    updateTimerUI()
+    if(taskSecs <= 0){
+      clearInterval(taskInt)
+      finishTask(task)
+    }
+  }, 1000)
+}
+
+function updateTimerUI(){
+  const numEl = document.getElementById('tNum')
+  const barEl = document.getElementById('tBar')
+  if(!numEl || !barEl) return
+  numEl.textContent = fmt(taskSecs)
+  if(taskSecs <= 10){ numEl.classList.add('warn'); barEl.style.background='#c0392b' }
+  barEl.style.width = (taskSecs/taskTotal*100)+'%'
+}
+
+// ═══════════════════════════════════════════════════════
+// WAVEFORM
+// ═══════════════════════════════════════════════════════
+function animateWave(on){
+  clearInterval(waveInt)
+  const bars = document.querySelectorAll('#tWave .wb')
+  if(!on){ bars.forEach(b=>{ b.className='wb'; b.style.height='6px' }); return }
+  bars.forEach(b=> b.classList.add('active'))
+  waveInt = setInterval(()=>{
+    bars.forEach(b=> b.style.height=(4+Math.random()*28)+'px')
+  }, 120)
+}
+
+// ═══════════════════════════════════════════════════════
+// FINISH TASK
+// ═══════════════════════════════════════════════════════
+function finishTask(task){
+  if(phase==='done') return
+  phase = 'done'
+
+  // Stop recording
+  clearInterval(waveInt)
+  animateWave(false)
+  stopSpeech()
+  if(mediaRec && mediaRec.state==='recording') mediaRec.stop()
+
+  // Update timer panel to finished
+  document.getElementById('badge').className = 'badge badge-done'
+  document.getElementById('badge').innerHTML = '✓ Answer recorded'
+  document.getElementById('tPanel').className = 'timer-panel finished'
+  document.getElementById('tLabel').className = 'timer-label finished'
+  document.getElementById('tLabel').textContent = '✓ Time is up'
+  const numEl = document.getElementById('tNum')
+  if(numEl){ numEl.textContent='0:00'; numEl.className='timer-num'; numEl.style.color='#1a7a40' }
+  const barEl = document.getElementById('tBar')
+  if(barEl){ barEl.style.width='0%'; barEl.style.background='#5cb87a' }
+  document.getElementById('tHint').textContent = recordings[task.id] ? '✓ Answer saved' : 'Mic unavailable — not recorded'
+
+  buildSteps()
+
+  // Show playback + Next button after short delay
+  setTimeout(()=>{
+    const da = document.getElementById('doneArea')
+    if(da && recordings[task.id]){
+      da.innerHTML = `<div class="playback">
+        <button class="pb-btn" onclick="playBack(${task.id})">▶</button>
+        <span class="pb-label">Listen to your answer — Task ${task.id}</span>
+        <span class="pb-ok">✓ Saved</span>
+      </div>`
+      da.style.display = 'block'
+    }
+    // Show Next button
+    const nav = document.getElementById('navRow')
+    const btn = document.getElementById('nextBtn')
+    if(nav && btn){
+      nav.style.display = 'flex'
+      btn.textContent = taskIdx === TASKS.length-1 ? 'Finish ✓' : (TASKS[taskIdx].part===1 && taskIdx===2 ? 'Continue to Part Two ›' : 'Next Task ›')
+      btn.classList.toggle('finish', taskIdx===TASKS.length-1)
+    }
+  }, 600)
+}
+
+// ═══════════════════════════════════════════════════════
+// GO NEXT
+// ═══════════════════════════════════════════════════════
+function goNext(){
+  clearInterval(taskInt)
+  stopSpeech()
+  animateWave(false)
+
+  const next = taskIdx + 1
+  if(next >= TASKS.length){ endAll(); return }
+
+  // Part 2 transition
+  if(TASKS[taskIdx].part===1 && TASKS[next].part===2){
+    showPart2Intro(()=> loadTask(next))
+    return
+  }
+  loadTask(next)
+}
+
+// ═══════════════════════════════════════════════════════
+// PART 2 TRANSITION
+// ═══════════════════════════════════════════════════════
+function showPart2Intro(cb){
+  document.getElementById('partBar').textContent = 'PART TWO — Introduction'
+  document.getElementById('taskBody').innerHTML = `
+    <div style="background:#0d1b2a;min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:24px">
+      <svg viewBox="0 0 220 200" width="140" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="110" cy="70" rx="48" ry="54" fill="#e8a878"/>
+        <path d="M52 115 Q48 70 75 48 Q98 30 110 28 Q122 30 145 48 Q172 70 168 115 Q155 90 138 82 Q110 76 82 82 Q65 90 52 115Z" fill="#c8c8c8"/>
+        <rect x="80" y="52" width="30" height="22" rx="7" fill="none" stroke="#2a2a2a" stroke-width="2.5"/>
+        <rect x="110" y="52" width="30" height="22" rx="7" fill="none" stroke="#2a2a2a" stroke-width="2.5"/>
+        <line x1="110" y1="62" x2="110" y2="68" stroke="#2a2a2a" stroke-width="2.5"/>
+        <line x1="80" y1="62" x2="62" y2="62" stroke="#2a2a2a" stroke-width="2"/>
+        <line x1="140" y1="62" x2="158" y2="62" stroke="#2a2a2a" stroke-width="2"/>
+        <ellipse cx="95" cy="63" rx="9" ry="7" fill="#fff"/>
+        <ellipse cx="125" cy="63" rx="9" ry="7" fill="#fff"/>
+        <circle cx="95" cy="64" r="4" fill="#4a3520"/>
+        <circle cx="125" cy="64" r="4" fill="#4a3520"/>
+        <path d="M70 170 Q68 185 75 195 Q88 205 110 207 Q132 205 145 195 Q152 185 150 170 Q140 178 110 180 Q80 178 70 170Z" fill="#d0d0d0"/>
+        <ellipse id="p2Mouth" cx="110" cy="116" rx="9" ry="3" fill="#c87050"/>
+        <path d="M30 310 Q30 200 60 185 Q80 175 110 172 Q140 175 160 185 Q190 200 190 310Z" fill="#2D6CC4"/>
+      </svg>
+      <div style="background:rgba(255,255,255,.95);border:2px solid #ccc;border-radius:4px;padding:10px 24px;font-size:15px;font-weight:600;color:#111;margin-top:12px;text-align:center">
+        Now we will move on to Part Two.
+      </div>
+    </div>
+    <div style="padding:18px 26px">
+      <div style="font-size:13px;font-weight:700;color:#1B4F9B;letter-spacing:1px;margin-bottom:8px">PART TWO — INSTRUCTIONS</div>
+      <p style="font-size:15px;color:#444;line-height:1.7">In Part Two you will complete <strong>Tasks 4 and 5</strong>. Each task lasts <strong>90 seconds</strong>. The tasks are unrelated to Part One.</p>
+    </div>`
+  document.getElementById('navRow') && (document.getElementById('navRow').style.display='none')
+  speak('Now we will move on to Part Two. You will have 90 seconds for each of the next two tasks.', ()=>{
+    // Add Next button
+    const tb = document.getElementById('taskBody')
+    const nav = document.createElement('div')
+    nav.className = 'nav'
+    nav.innerHTML = '<button class="next-btn" onclick="this.parentNode.remove(); cb()">Begin Part Two ›</button>'
+    nav.querySelector('button').addEventListener('click', cb)
+    tb.appendChild(nav)
+  })
+}
+
+// ═══════════════════════════════════════════════════════
+// PLAYBACK
+// ═══════════════════════════════════════════════════════
+function playBack(id){
+  const url = recordings[id]
+  if(!url) return
+  new Audio(url).play()
+}
+
+// ═══════════════════════════════════════════════════════
+// END
+// ═══════════════════════════════════════════════════════
+function endAll(){
+  clearInterval(secInt); clearInterval(taskInt)
+  stopSpeech(); animateWave(false)
+  document.getElementById('scrTask').style.display = 'none'
+  document.getElementById('scrComplete').style.display = 'block'
+  document.getElementById('recList').innerHTML = TASKS.map(t=>`
+    <div class="playback">
+      <button class="pb-btn" onclick="playBack(${t.id})" ${!recordings[t.id]?'disabled':''}>▶</button>
+      <span class="pb-label">Task ${t.id} — ${recordings[t.id]?'Recorded':'Not recorded'}</span>
+      <span class="${recordings[t.id]?'pb-ok':''}">${recordings[t.id]?'✓':'-'}</span>
+    </div>`).join('')
+}
+
+// ═══════════════════════════════════════════════════════
+// KITCHEN SVG (Task 1)
+// ═══════════════════════════════════════════════════════
+function kitchenSVG(){
+  return `<img src="kitchen.png" style="width:100%;display:block" alt="Describe the family meal">`
+}
+</script>
+</body>
+</html>
